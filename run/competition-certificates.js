@@ -4,7 +4,15 @@
  */
 (function(root){
 'use strict';
-const WIDTH=1536,HEIGHT=1024;
+const WIDTH=1491,HEIGHT=1055;
+// The three approved images have individually positioned frames. Coordinates below
+// are measured against their proportional 750 × 531 artwork previews.
+const layouts={
+  1:{name:[286,202,308,56],school:[550,202,174,36],event:[375,340,338,27],date:[375,365,330,27]},
+  2:{name:[283,208,302,56],school:[546,208,174,36],event:[375,352,332,27],date:[375,372,330,27]},
+  3:{name:[273,208,286,56],school:[533,208,192,36],event:[375,343,332,27],date:[375,367,330,27]}
+};
+const isWinner=r=>[1,2,3].includes(Number(r.rank));
 const encoder=new TextEncoder();
 function makePdf(pages){
  if(!pages.length)throw new Error('ไม่มีเกียรติบัตร');
@@ -15,13 +23,13 @@ function makePdf(pages){
  append('%PDF-1.4\n');
  object(1,'<< /Type /Catalog /Pages 2 0 R >>');
  object(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>');
- // A4 landscape, preserve the 3:2 original art, with thin white margins above and below.
- const pw=841.89,ph=595.276,w=pw,h=w*HEIGHT/WIDTH,y=(ph-h)/2;
+ // Exact A4 landscape page size; preserve the near-A4 image aspect ratio.
+ const pw=841.89,ph=595.276,scale=Math.min(pw/WIDTH,ph/HEIGHT),w=WIDTH*scale,h=HEIGHT*scale,x=(pw-w)/2,y=(ph-h)/2;
  pages.forEach((jpg,i)=>{
    const id=3+i*3,im=id+1,content=id+2;
    object(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Cert '+im+' 0 R >> >> /Contents '+content+' 0 R >>');
    stream(im,'/Type /XObject /Subtype /Image /Width '+WIDTH+' /Height '+HEIGHT+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',jpg);
-   stream(content,'',encoder.encode('q\n'+w.toFixed(3)+' 0 0 '+h.toFixed(3)+' 0 '+y.toFixed(3)+' cm\n/Cert Do\nQ\n'));
+   stream(content,'',encoder.encode('q\n'+w.toFixed(3)+' 0 0 '+h.toFixed(3)+' '+x.toFixed(3)+' '+y.toFixed(3)+' cm\n/Cert Do\nQ\n'));
  });
  const start=length,count=3+pages.length*3;
  append('xref\n0 '+count+'\n0000000000 65535 f \n');
@@ -31,8 +39,8 @@ function makePdf(pages){
 }
 function thaiDate(now=new Date()){return new Intl.DateTimeFormat('th-TH-u-ca-buddhist',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'}).format(now)}
 function bangkokDay(now=new Date()){return new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Bangkok'}).format(now)}
-function schoolCertificates(all,school){return school?all.filter(r=>r.school===school):[]}
-if(typeof module==='object'&&module.exports){module.exports={makePdf,thaiDate,schoolCertificates};return}
+function schoolCertificates(all,school){return school?all.filter(r=>isWinner(r)&&r.school===school):[]}
+if(typeof module==='object'&&module.exports){module.exports={makePdf,thaiDate,schoolCertificates,layouts,isWinner};return}
 const $=id=>document.getElementById(id);
 let data=[],visible=[],chosen=null,loading=false,exporting=false,previewSeq=0;
 const images=new Map();
@@ -40,7 +48,7 @@ function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=
 function eventLabel(r){return [r.event,...[r.level,r.gender].filter(x=>x&&!r.event.includes(x))].join(' • ')}
 async function background(rank){
  const n=Number(rank);if(![1,2,3].includes(n))throw new Error('อันดับรางวัลไม่ถูกต้อง');
- if(!images.has(n)){const p=new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{if(img.naturalWidth!==WIDTH||img.naturalHeight!==HEIGHT){reject(new Error('ขนาดภาพพื้นหลังไม่ถูกต้อง'));return}resolve(img)};img.onerror=()=>reject(new Error('โหลดภาพเกียรติบัตรอันดับ '+n+' ไม่สำเร็จ'));img.src='assets/bang1-certificate-rank-'+n+'.jpg?v=20261201-approved'});images.set(n,p);p.catch(()=>images.delete(n))}
+ if(!images.has(n)){const p=new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{if(img.naturalWidth!==WIDTH||img.naturalHeight!==HEIGHT){reject(new Error('ขนาดภาพพื้นหลังไม่ถูกต้อง'));return}resolve(img)};img.onerror=()=>reject(new Error('โหลดภาพเกียรติบัตรอันดับ '+n+' ไม่สำเร็จ'));img.src='assets/bang1-certificate-final-'+n+'.jpg?v=20261201-glow-v3'});images.set(n,p);p.catch(()=>images.delete(n))}
  return images.get(n);
 }
 let fontReady;
@@ -56,10 +64,12 @@ async function renderCanvas(r,date){
  const [img]=await Promise.all([background(r.rank),fonts()]);
  const canvas=document.createElement('canvas');canvas.width=WIDTH;canvas.height=HEIGHT;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','เกียรติบัตร '+r.name+' '+r.school+' อันดับ '+r.rank);
  const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,WIDTH,HEIGHT);
- drawText(ctx,r.name,596,399,645,58);
- drawText(ctx,r.school,1123,399,325,37);
- drawText(ctx,'รายการแข่งขัน : '+eventLabel(r),768,678,650,27,600);
- drawText(ctx,'ให้ไว้ ณ วันที่ '+thaiDate(date),768,726,620,27,600);
+ const layout=layouts[Number(r.rank)];if(!layout)throw new Error('อันดับรางวัลไม่ถูกต้อง');
+ function field(text,key,weight=700){const [x,y,width,size]=layout[key];drawText(ctx,text,x*WIDTH/750,y*HEIGHT/531,width*WIDTH/750,size,weight)}
+ field(r.name,'name');
+ field(r.school,'school');
+ field('รายการแข่งขัน : '+eventLabel(r),'event',600);
+ field('ให้ไว้ ณ วันที่ '+thaiDate(date),'date',600);
  return canvas;
 }
 function opts(id,items){const s=$(id),old=s.value;s.replaceChildren(new Option(id==='certEvent'?'ทุกรายการ':'ทุกโรงเรียน',''));for(const [v,t] of items)s.add(new Option(t,v));if([...s.options].some(x=>x.value===old))s.value=old}
@@ -106,7 +116,7 @@ async function download(list,title){
 }
 async function load(){
  if(loading||exporting)return;loading=true;data=[];visible=[];chosen=null;++previewSeq;$('certList').replaceChildren();$('certPreview').replaceChildren();$('certWarnings').hidden=true;$('certStatus').textContent='กำลังตรวจสอบผลรอบชิงชนะเลิศ...';$('certExportStatus').textContent='';updateButtons();
- try{const r=await window.bang1Bridge.adminRequest('competition_certificates');data=Array.isArray(r.data)?r.data:[];opts('certEvent',new Map(data.map(x=>[x.eventKey,eventLabel(x)])));opts('certSchool',new Map(data.map(x=>[x.school,x.school]).sort((a,b)=>a[0].localeCompare(b[0],'th'))));const warn=Array.isArray(r.warnings)?r.warnings:[];$('certWarnings').hidden=!warn.length;$('certWarningList').replaceChildren(...warn.map(x=>el('li','',x.event+' • '+x.school+' • อันดับ '+x.rank+' : '+x.reason)));render()
+ try{const r=await window.bang1Bridge.adminRequest('competition_certificates');data=Array.isArray(r.data)?r.data.filter(isWinner):[];opts('certEvent',new Map(data.map(x=>[x.eventKey,eventLabel(x)])));opts('certSchool',new Map(data.map(x=>[x.school,x.school]).sort((a,b)=>a[0].localeCompare(b[0],'th'))));const warn=Array.isArray(r.warnings)?r.warnings:[];$('certWarnings').hidden=!warn.length;$('certWarningList').replaceChildren(...warn.map(x=>el('li','',x.event+' • '+x.school+' • อันดับ '+x.rank+' : '+x.reason)));render()
  }catch(e){$('certStatus').textContent='โหลดเกียรติบัตรไม่สำเร็จ: '+e.message}finally{loading=false;updateButtons()}
 }
 function init(){for(const id of ['certEvent','certSchool','certRank'])$(id).addEventListener('change',render);$('certDate').textContent=thaiDate();$('certReload').onclick=load;$('certPrintAll').onclick=()=>download(visible,$('certSchool').value||'รายการที่กรอง');$('certSchoolPdf').onclick=()=>{const school=$('certSchool').value;download(schoolCertificates(data,school),school)}}

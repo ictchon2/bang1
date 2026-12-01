@@ -9,6 +9,6 @@
 .cert-row small{display:block;color:#a8b8cd;margin-top:4px}
 .cert-row .btn{flex-shrink:0}
 .cert-preview{width:min(100%,1100px);margin:16px auto;scroll-margin-top:12px}
-.cert-preview canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;box-shadow:0 15px 40px #0008;border:1px solid #64748b;background:#071536}
+.cert-preview canvas{display:block;width:100%;height:auto;aspect-ratio:1491/1055;box-shadow:0 15px 40px #0008;border:1px solid #64748b;background:#071536}
 .cert-preview .cert-actions{margin:12px 0 28px}
 @media(max-width:600px){.cert-row{flex-wrap:wrap}.cert-row>div{flex-basis:100%}.cert-actions .btn{flex:1 1 100%}}
