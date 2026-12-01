@@ -136,7 +136,7 @@ jobs:
           if safe:
               # The renderer and its HTML revision must always travel together.
               # A previous push can have been canceled by production concurrency.
-              cert_files = ('run/competition-certificates.js','run/legacy-app.html')
+              cert_files = ('run/api.php','run/role-guidance.js','run/competition-certificates.js','run/legacy-app.html')
               if any(path in fast_files for path in cert_files):
                   for path in cert_files:
                       if path not in fast_files:
@@ -175,6 +175,8 @@ jobs:
             else
               echo "Performing full mirror" >&2
               echo 'mirror --reverse --verbose --only-newer --parallel=2 run .'
+              echo 'put run/api.php -o api.php'
+              echo 'put run/role-guidance.js -o role-guidance.js'
               echo 'put run/competition-certificates.js -o competition-certificates.js'
               echo 'put run/legacy-app.html -o legacy-app.html'
             fi
@@ -269,6 +271,26 @@ jobs:
             exit 1
           fi
           echo "PASS: deployed certificate renderer and HTML revision"
+      - name: Verify anonymous certificate access and private-route isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="${PUBLIC_BASE_URL:-https://www.bannawang.ac.th/bang1/run}"
+          curl --fail --silent --show-error --retry 2 --max-time 60 -H 'Cache-Control: no-cache' "${BASE%/}/api.php?action=competition_certificates" -o /tmp/bang1-public-cert.json
+          jq -e '.success == true and (.data|type=="array") and (.warnings==[]) and (.data|all((.rank==1 or .rank==2 or .rank==3) and (keys|sort)==["event","eventKey","gender","name","rank","school"]))' /tmp/bang1-public-cert.json >/dev/null
+          echo "PASS: anonymous certificates, limited public fields; count=$(jq '.data|length' /tmp/bang1-public-cert.json)"
+          for action in 'competition_certificates&view=admin' runners registrations; do
+            code=$(curl --silent --show-error --max-time 45 -o /dev/null -w '%{http_code}' "${BASE%/}/api.php?action=$action")
+            [[ "$code" == 401 || "$code" == 403 ]]
+          done
+          code=$(curl --silent --show-error --max-time 45 -X POST -o /dev/null -w '%{http_code}' "${BASE%/}/api.php?action=competition_certificates")
+          [[ "$code" == 405 ]]
+          curl --fail --silent --show-error --max-time 45 "${BASE%/}/role-guidance.js?verify=${GITHUB_SHA}" -o /tmp/bang1-role.js
+          cmp run/role-guidance.js /tmp/bang1-role.js
+          ROLE_REV="$(grep -oE 'role-guidance[.]js[?]v=[A-Za-z0-9._-]+' run/legacy-app.html)"
+          test -n "$ROLE_REV"
+          grep -Fq "$ROLE_REV" /tmp/bang1-deployed-program.html
+          echo "PASS: public certificate menu and protected private endpoints"
       - name: Apply idempotent DB schema
         shell: bash
         run: |
