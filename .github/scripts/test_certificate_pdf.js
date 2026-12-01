@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('fs'),assert=require('assert'),{makePdf,thaiDate,schoolCertificates}=require('../../run/competition-certificates.js');
+(async()=>{
+const data=[{school:'A',rank:1},{school:'A',rank:3},{school:'B',rank:2}];
+assert.deepStrictEqual(schoolCertificates(data,'A'),[data[0],data[1]]);assert.equal(schoolCertificates(data,'').length,0);
+assert.equal(thaiDate(new Date('2026-12-01T18:00:00Z')),'2 ธันวาคม 2569');
+const bytes=await makePdf([Uint8Array.from([255,216,255,217]),Uint8Array.from([255,216,255,217])]).arrayBuffer();
+const str=Buffer.from(bytes).toString('latin1');assert(str.includes('/Count 2'));assert(str.includes('/MediaBox [0 0 841.89 595.276]'));assert.equal((str.match(/\/Subtype \/Image/g)||[]).length,2);
+const xref=Number(str.match(/startxref\n(\d+)/)[1]);assert.equal(str.slice(xref,xref+4),'xref');const lines=str.slice(xref).split('\n');for(let i=1;i<9;i++){const pos=Number(lines[i+2].slice(0,10));assert(str.slice(pos).startsWith(i+' 0 obj'))}
+for(let i=1;i<=3;i++){const b=fs.readFileSync('run/assets/bang1-certificate-rank-'+i+'.jpg');assert.equal(b[0],255);assert.equal(b[1],216);assert(b.length>100000)}
+console.log('PASS approved background assets, automatic Bangkok date, school batch and PDF cross-reference');
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -82,6 +82,8 @@ jobs:
         run: node .github/scripts/test_closed_runner_edit_only.js
       - name: Competition certificate winner matching
         run: php .github/scripts/test_competition_certificates.php
+      - name: Competition certificate image PDF export
+        run: node .github/scripts/test_certificate_pdf.js
       - name: JavaScript syntax
         run: |
           find run -type f -name '*.js' -print0 | xargs -0 -n1 node --check
