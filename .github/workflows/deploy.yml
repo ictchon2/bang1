@@ -46,6 +46,19 @@ jobs:
       - name: Validate PHP
         run: |
           find run -name '*.php' -type f -print0 | xargs -0 -n 1 php -l
+      - name: Validate certificate labels and popup renderer
+        run: |
+          node --check run/competition-certificates.js
+          node .github/scripts/test_certificate_pdf.js
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const {eventLabel} = require('./run/competition-certificates.js');
+          for (const level of ['อนุบาล','ประถม','มัธยม']) {
+            assert.equal(eventLabel({event:'วิ่งผลัด 4X100 เมตร (14 ปี ชาย)',level,gender:'ชาย'}),'วิ่งผลัด 4X100 เมตร (14 ปี ชาย)');
+          }
+          assert.equal(eventLabel({event:'วิ่ง 80 เมตร • ประถม',gender:'หญิง'}),'วิ่ง 80 เมตร • หญิง');
+          assert.equal(eventLabel({event:'วิ่ง 80 เมตร',gender:'หญิง'}),'วิ่ง 80 เมตร • หญิง');
+          JS
       - name: Build private server config (never commit)
         shell: bash
         run: |
@@ -121,6 +134,11 @@ jobs:
                   break
               fast_files.append(path)
           if safe:
+              # The renderer and its HTML revision must always travel together.
+              # A previous push can have been canceled by production concurrency.
+              for path in ('run/competition-certificates.js','run/legacy-app.html'):
+                  if path not in fast_files:
+                      fast_files.append(path)
               Path('/tmp/bang1-incremental-upload.lst').write_text(
                   '\n'.join(fast_files) + '\n')
               print(f'Incremental FTPS upload: {len(fast_files)} changed file(s)')
@@ -157,6 +175,10 @@ jobs:
               echo 'mirror --reverse --verbose --only-newer --parallel=2 run .'
             fi
             cat <<'LFTP'
+          # Explicitly overwrite both certificate files even on full mirror:
+          # timestamps alone must not leave a mixed certificate version.
+          put run/competition-certificates.js -o competition-certificates.js
+          put run/legacy-app.html -o legacy-app.html
           # Keep security rules and private configuration on the server.
           put run/uploads/school-logos/.htaccess -o uploads/school-logos/.htaccess
           cd ..
@@ -238,7 +260,14 @@ jobs:
           done
           curl --fail --location --silent --show-error --retry 2 --connect-timeout 15 --max-time 45 -H 'Cache-Control: no-cache' "${BASE%/}/competition-certificates.js?verify=${GITHUB_SHA}" -o /tmp/bang1-cert.js
           cmp run/competition-certificates.js /tmp/bang1-cert.js
-          grep -Fq 'competition-certificates.js?v=20261201-medal-v5' /tmp/bang1-deployed-program.html
+          CERT_REV="$(grep -oE 'competition-certificates[.]js[?]v=[A-Za-z0-9._-]+' run/legacy-app.html)"
+          test -n "$CERT_REV"
+          grep -Fq "${CERT_REV}" /tmp/bang1-deployed-program.html
+          grep -Fq 'previewDialog.showModal()' /tmp/bang1-cert.js
+          if grep -Fq "certPreview').scrollIntoView" /tmp/bang1-cert.js; then
+            echo "::error::Production still has inline certificate preview"
+            exit 1
+          fi
           echo "PASS: deployed certificate renderer and HTML revision"
       - name: Apply idempotent DB schema
         shell: bash
