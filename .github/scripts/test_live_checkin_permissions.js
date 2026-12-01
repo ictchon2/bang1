@@ -36,7 +36,7 @@ assert(panel.includes("api('admin_coach_live_checkin_access',{id:Number(manager.
 assert(controller.includes("user.role==='Manager'&&user.canLiveCheckin===true"),
  'Browser LIVE manager panel must not auto-enable every Manager');
 for(const script of ['role-guidance.js','admin-tabs.js']){
- assert(html.includes(script+'?v='+(script==='role-guidance.js'?'20261117-admin-qr-access':'20261110-manager-checkin24')),
+ assert(html.includes(script+'?v='+(script==='role-guidance.js'?'20261201-certificates-menu':'20261110-manager-checkin24')),
    'New version of '+script+' must bypass old browser cache');
 }
 assert(html.includes('live-manager.js?v=20261117-prelim-edit-final-readonly5'),
@@ -62,4 +62,15 @@ assert.equal(can('checkin',{role:'Manager'}),false,'Missing permission must deny
 assert.equal(can('checkin',{role:'Admin'}),true,'Admin always has check-in access');
 assert.equal(can('checkin',{role:'Teacher'}),false,'Teachers cannot gain Manager privileges');
 assert.equal(can('checkin',{role:'Staff'}),false,'Staff cannot gain Manager privileges');
+assert.equal(can('certificates',{role:'Admin'}),true,'Admin may open certificates');
+assert.equal(can('certificates',{role:'TopAdmin'}),true,'TopAdmin may open certificates');
+for(const user of [null,denied,granted,{role:'Teacher'},{role:'Staff'}]){
+  assert.equal(can('certificates',user),false,'Certificate menu must remain Admin-only');
+}
+assert(/data-page="score-summary"[^\n]*\n\s*<button data-page="certificates"/.test(html),'Certificate menu follows summary');
+assert(html.includes('id="page-certificates"'),'Certificate destination exists');
+const shell=read('run/mobile-shell.css');
+assert(html.includes('mobile-shell.css?v=20261201-sidebar-footer'),'Desktop scroll fix bypasses old cache');
+assert(/body>\.site-footer\s*\{[^}]*position:static/.test(shell),'Desktop footer reserves actual layout space');
+assert(/\.app>\.sidebar\s*\{[^}]*overflow-y:auto/.test(shell),'Desktop sidebar scrolls independently');
 console.log('PASS Manager LIVE check-in: Admin grants, default-deny, server enforcement and menu restrictions');

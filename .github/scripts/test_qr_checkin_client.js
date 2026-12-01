@@ -28,7 +28,7 @@ assert(roles.includes("pages:['login','checkin','qr-checkin','admin']"),
   'Granted Manager can access QR');
 assert(roles.includes("pages:['login','admin']"),
   'Restricted Manager cannot access QR');
-assert(roles.includes("pages:['login','runners','register','print','schedule','results','score-summary','checkin','qr-checkin','admin']"),
+assert(roles.includes("pages:['login','runners','register','print','schedule','results','score-summary','certificates','checkin','qr-checkin','admin']"),
   'Admin and normalized TopAdmin may navigate to QR attendance');
 assert(app.includes("user.role==='Admin'||user.role==='TopAdmin'"),
   'Frontend QR scanner includes Admin and TopAdmin');
@@ -89,7 +89,7 @@ assert(html.includes('id="bang1QrStatus"')&&html.includes('data-kind="idle" hidd
   'Idle status does not occupy screen space');
 assert(!html.includes('รายการเรียงตามกำหนดการแข่งขัน โดยรวมฮีท'),
   'Long explanatory QR description removed');
-assert(html.includes('role-guidance.js?v=20261117-admin-qr-access'),
+assert(html.includes('role-guidance.js?v=20261201-certificates-menu'),
   'Role menu change busts browser cache');
 assert(html.includes('qr-checkin.js?v=20261117-mobile-clean-v3'),
   'Compact QR JavaScript busts browser cache');
