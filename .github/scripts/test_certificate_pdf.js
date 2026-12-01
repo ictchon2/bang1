@@ -1,6 +1,7 @@
 'use strict';
-const fs=require('fs'),assert=require('assert'),{makePdf,thaiDate,schoolCertificates}=require('../../run/competition-certificates.js');
+const fs=require('fs'),assert=require('assert'),{makePdf,thaiDate,schoolCertificates,layouts}=require('../../run/competition-certificates.js');
 (async()=>{
+for(const l of Object.values(layouts)){assert.equal(l.name[0],l.school[0]);assert(l.name[1]<l.school[1]);assert(l.name[2]>=450&&l.school[2]>=450);assert(l.divider.length===3)}
 const data=[{school:'A',rank:1},{school:'A',rank:3},{school:'B',rank:2},{school:'A',rank:4}];
 assert.deepStrictEqual(schoolCertificates(data,'A'),[data[0],data[1]]);assert.equal(schoolCertificates(data,'').length,0);
 assert.equal(thaiDate(new Date('2026-12-01T18:00:00Z')),'2 ธันวาคม 2569');

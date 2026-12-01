@@ -12,4 +12,10 @@ check($x['data'][3]['name']==='นักกีฬา 5','Confirmed reserve selec
 check(count(bang1_certificate_rows([$f],[$reg],$r,[])['warnings'])===1,'Oversubscribed roster requires review');
 $f['round']='คัดเลือก';check(!bang1_certificate_rows([$f],[$reg],$r,$checks)['data'],'Preliminary excluded');
 $f['round']='ชิงชนะเลิศ';$f['pendingDraw']=true;check(!bang1_certificate_rows([$f],[$reg],$r,$checks)['data'],'Pending draw excluded');
-echo "PASS certificate athlete matching\n";
+check(bang1_certificate_full_name(['first_name'=>'สมปรารถนา','last_name'=>'คงเมือง','gender'=>'หญิง','birth_year'=>2563],2569)==='เด็กหญิงสมปรารถนา คงเมือง','Young female title');
+check(bang1_certificate_full_name(['first_name'=>'ตัวอย่าง','last_name'=>'ทดสอบ','gender'=>'ชาย','birth_year'=>2560],2569)==='เด็กชายตัวอย่าง ทดสอบ','Young male title');
+check(bang1_certificate_full_name(['first_name'=>'ตัวอย่าง','last_name'=>'ทดสอบ','gender'=>'ชาย','birth_year'=>2553],2569)==='นายตัวอย่าง ทดสอบ','Older male title');
+check(bang1_certificate_full_name(['first_name'=>'ตัวอย่าง','last_name'=>'ทดสอบ','gender'=>'หญิง','birth_year'=>2553],2569)==='นางสาวตัวอย่าง ทดสอบ','Older female title');
+check(bang1_certificate_full_name(['first_name'=>'เด็กหญิงตัวอย่าง','last_name'=>'ทดสอบ','gender'=>'หญิง','birth_year'=>2563],2569)==='เด็กหญิงตัวอย่าง ทดสอบ','No duplicate title');
+check(bang1_certificate_full_name(['first_name'=>'ตัวอย่าง','last_name'=>'ทดสอบ'],2569)==='ตัวอย่าง ทดสอบ','Do not guess missing demographics');
+echo "PASS certificate athlete matching and titles\n";

@@ -8,9 +8,9 @@ const WIDTH=1491,HEIGHT=1055;
 // The three approved images have individually positioned frames. Coordinates below
 // are measured against their proportional 750 × 531 artwork previews.
 const layouts={
-  1:{name:[286,202,308,56],school:[550,202,174,36],event:[375,340,338,27],date:[375,365,330,27]},
-  2:{name:[283,208,302,56],school:[546,208,174,36],event:[375,352,332,27],date:[375,372,330,27]},
-  3:{name:[273,208,286,56],school:[533,208,192,36],event:[375,343,332,27],date:[375,367,330,27]}
+  1:{name:[375,193,500,50],school:[375,216,500,30],divider:[455,181,222],event:[375,340,338,27],date:[375,365,330,27]},
+  2:{name:[375,198,500,50],school:[375,221,500,30],divider:[445,187,230],event:[375,352,332,27],date:[375,372,330,27]},
+  3:{name:[375,201,500,50],school:[375,224,500,30],divider:[424,191,229],event:[375,343,332,27],date:[375,367,330,27]}
 };
 const isWinner=r=>[1,2,3].includes(Number(r.rank));
 const encoder=new TextEncoder();
@@ -60,11 +60,28 @@ function drawText(ctx,text,cx,cy,maxWidth,maxSize,weight=700){
  const asc=m.actualBoundingBoxAscent||size*.8,desc=m.actualBoundingBoxDescent||size*.2;
  ctx.fillText(text,cx,cy+(asc-desc)/2,maxWidth);
 }
+// Repair only the narrow vertical divider inside the recipient frame.
+// Interpolate the original adjacent pixels, preserving the surrounding artwork.
+function removeDivider(ctx,layout){
+ const [cx,top,bottom]=layout.divider;
+ const x=Math.round((cx-5)*WIDTH/750),y=Math.round(top*HEIGHT/531);
+ const w=Math.round(10*WIDTH/750),h=Math.round((bottom-top)*HEIGHT/531);
+ const strip=ctx.getImageData(x-1,y,w+2,h),p=strip.data,stride=w+2;
+ for(let row=0;row<h;row++){
+   const left=row*stride*4,right=left+(stride-1)*4;
+   for(let col=1;col<=w;col++){
+     const t=col/(w+1),idx=left+col*4;
+     for(let c=0;c<4;c++)p[idx+c]=Math.round(p[left+c]*(1-t)+p[right+c]*t);
+   }
+ }
+ ctx.putImageData(strip,x-1,y);
+}
 async function renderCanvas(r,date){
  const [img]=await Promise.all([background(r.rank),fonts()]);
  const canvas=document.createElement('canvas');canvas.width=WIDTH;canvas.height=HEIGHT;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','เกียรติบัตร '+r.name+' '+r.school+' อันดับ '+r.rank);
  const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,WIDTH,HEIGHT);
  const layout=layouts[Number(r.rank)];if(!layout)throw new Error('อันดับรางวัลไม่ถูกต้อง');
+ removeDivider(ctx,layout);
  function field(text,key,weight=700){const [x,y,width,size]=layout[key];drawText(ctx,text,x*WIDTH/750,y*HEIGHT/531,width*WIDTH/750,size,weight)}
  field(r.name,'name');
  field(r.school,'school');
