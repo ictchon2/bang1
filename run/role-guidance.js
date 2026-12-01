@@ -4,7 +4,7 @@
  'use strict';
  const policies={
   Admin:{
-   pages:['login','runners','register','print','schedule','results','score-summary','checkin','qr-checkin','admin'],
+   pages:['login','runners','register','print','schedule','results','score-summary','certificates','checkin','qr-checkin','admin'],
    name:'Admin',
    permission:'จัดการและตั้งค่าระบบได้ทุกส่วน รวมถึงการเช็กชื่อรายงานตัวด้วย QR การตรวจสอบนักวิ่ง และรายการแข่งขัน',
    steps:[

@@ -1616,6 +1616,7 @@ body{
         <button data-page="qr-checkin" hidden><span class="icon">📷</span> เช็กชื่อด้วย QR</button>
         <button data-page="admin"><span class="icon">🛠️</span> ผู้ดูแลระบบ</button>
         <button data-page="score-summary"><span class="icon">📊</span> สรุปผลการแข่งขัน</button>
+        <button data-page="certificates" hidden style="display:none"><span class="icon">📜</span> เกียรติบัตรการแข่งขัน</button>
         <button type="button" id="bang1LogoutButton" onclick="handleLogout()" hidden><span class="icon">🚪</span> ออกจากระบบ</button>
       </div>
     </aside>
@@ -3920,6 +3921,15 @@ function printRegSummary() {
         </div>
       </section>
 
+
+      <!-- Competition certificates: reserved for the next stage of development. -->
+      <section class="page" id="page-certificates">
+        <h1>เกียรติบัตรการแข่งขัน</h1>
+        <div class="card">
+          <div class="card-title">📜 เกียรติบัตรการแข่งขัน</div>
+          <p class="subtitle">ยังไม่ได้เปิดใช้งานระบบออกเกียรติบัตร</p>
+        </div>
+      </section>
 
       <!-- LIVE REPORTING CONTROL: checkbox attendance per registered athlete -->
       <section class="page" id="page-checkin">
@@ -8265,7 +8275,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <link rel="stylesheet" href="admin-champions.css?v=20261109-champion-history1">
 <link rel="stylesheet" href="school-branding.css?v=20261110-crest-order21">
 <script src="admin-tabs.js?v=20261110-manager-checkin24"></script>
-<script src="role-guidance.js?v=20261117-admin-qr-access"></script>
+<script src="role-guidance.js?v=20261201-certificates-menu"></script>
 
 <style>
 /* Popup ดูไฟล์แนบเท่านั้น — ใช้โทนเดียวกับหน้าต่างเดิม ไม่เปลี่ยนหน้าจออื่น */
