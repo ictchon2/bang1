@@ -45,12 +45,49 @@ function makePdf(pages){
 function thaiDate(now=new Date()){return new Intl.DateTimeFormat('th-TH-u-ca-buddhist',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'}).format(now)}
 function bangkokDay(now=new Date()){return new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Bangkok'}).format(now)}
 function schoolCertificates(all,school){return school?all.filter(r=>isWinner(r)&&r.school===school):[]}
-if(typeof module==='object'&&module.exports){module.exports={makePdf,thaiDate,schoolCertificates,layouts,isWinner,awards};return}
+if(typeof module==='object'&&module.exports){module.exports={makePdf,thaiDate,schoolCertificates,layouts,isWinner,awards,eventLabel};return}
 const $=id=>document.getElementById(id);
 let data=[],visible=[],chosen=null,loading=false,exporting=false,previewSeq=0;
 const images=new Map();
+let previewDialog=null,previewOpener=null;
+function initPreviewDialog(){
+ const target=$('certPreview');
+ const dialog=el('dialog','cert-preview-dialog');dialog.id='certPreviewDialog';dialog.setAttribute('aria-labelledby','certPreviewTitle');
+ const style=el('style');style.textContent=`
+ #certPreviewDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(96vw,1120px);max-width:96vw;max-height:94dvh;padding:clamp(10px,2vw,20px);border:1px solid #49617d;border-radius:18px;background:#101a2e;color:#f8fafc;box-shadow:0 24px 90px #0009;overflow:auto;overscroll-behavior:contain;z-index:2147483647}
+ #certPreviewDialog:not([open]){display:none}
+ #certPreviewDialog::backdrop{background:rgba(2,6,23,.78);backdrop-filter:blur(7px)}
+ #certPreviewDialog .cert-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+ #certPreviewDialog .cert-modal-title{font-size:1.05rem;font-weight:700;margin:0}
+ #certPreviewDialog .cert-modal-close{border:1px solid #64748b;border-radius:10px;color:#f8fafc;background:#25344b;font-size:1.3rem;line-height:1;min-width:44px;min-height:44px;cursor:pointer;flex:none}
+ #certPreviewDialog #certPreview{width:100%;margin:0}
+ #certPreviewDialog canvas{width:auto;max-width:100%;height:auto;max-height:calc(94dvh - 155px);object-fit:contain;margin:0 auto}
+ #certPreviewDialog .cert-actions{justify-content:center;margin:12px 0 0}
+ #certPreviewDialog .cert-modal-status{margin:6px 0 0;text-align:center;color:#cbd5e1;font-size:.9rem}
+ #certPreviewDialog .cert-modal-status:empty{display:none}
+ @media(max-width:600px){#certPreviewDialog{width:96vw;padding:10px}#certPreviewDialog canvas{max-height:calc(94dvh - 175px)}}
+ `;
+ const head=el('div','cert-modal-head'),title=el('h2','cert-modal-title','ตัวอย่างเกียรติบัตร');title.id='certPreviewTitle';
+ const close=el('button','cert-modal-close','×');close.type='button';close.setAttribute('aria-label','ปิดตัวอย่างเกียรติบัตร');close.autofocus=true;close.onclick=()=>dialog.close();
+ head.append(title,close);
+ const status=el('p','cert-modal-status');status.id='certModalStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+ dialog.append(head,target,status);document.head.append(style);document.body.append(dialog);
+ dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()}});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;++previewSeq;chosen=null;target.replaceChildren();status.textContent='';if(previewOpener&&previewOpener.isConnected)previewOpener.focus({preventScroll:true});previewOpener=null});
+ previewDialog=dialog;
+}
+function openPreview(r,opener){
+ chosen=r;previewOpener=opener;$('certModalStatus').textContent='';
+ if(!previewDialog.open)previewDialog.showModal();
+ preview();
+}
+function closePreview(){if(previewDialog&&previewDialog.open)previewDialog.close();++previewSeq;chosen=null;$('certPreview').replaceChildren()}
+
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n}
-function eventLabel(r){return [r.event,...[r.level,r.gender].filter(x=>x&&!r.event.includes(x))].join(' • ')}
+function eventLabel(r){
+ const event=String(r.event||'').replace(/(?:\s*[•|·–-]\s*|\s+)(?:ระดับ\s*)?(?:อนุบาล|ประถม(?:ศึกษา)?|มัธยม(?:ศึกษา)?)\s*$/u,'').trim();
+ return [event,...[r.gender].filter(x=>x&&!event.includes(x))].filter(Boolean).join(' • ');
+}
 async function background(rank){
  const n=Number(rank);if(![1,2,3].includes(n))throw new Error('อันดับรางวัลไม่ถูกต้อง');
  if(!images.has(n)){const p=new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{if(img.naturalWidth!==WIDTH||img.naturalHeight!==HEIGHT){reject(new Error('ขนาดภาพพื้นหลังไม่ถูกต้อง'));return}resolve(img)};img.onerror=()=>reject(new Error('โหลดภาพเกียรติบัตรอันดับ '+n+' ไม่สำเร็จ'));img.src='assets/bang1-certificate-medal-v5-'+n+'.jpg?v=20261201-medal-v5'});images.set(n,p);p.catch(()=>images.delete(n))}
@@ -129,12 +166,13 @@ function updateButtons(){
 function render(){
  $('certDate').textContent=thaiDate();
  visible=data.filter(r=>(!$('certEvent').value||r.eventKey===$('certEvent').value)&&(!$('certSchool').value||r.school===$('certSchool').value)&&(!$('certRank').value||String(r.rank)===$('certRank').value));
- $('certList').replaceChildren();for(const r of visible){const row=el('div','cert-row'),info=el('div');info.append(el('strong','',r.name+' | '+r.school),el('small','',eventLabel(r)+' • '+awards[Number(r.rank)].label));const b=el('button','btn btn-primary','ดูตัวอย่าง');b.type='button';b.onclick=()=>{chosen=r;preview();$('certPreview').scrollIntoView({behavior:'smooth',block:'nearest'})};row.append(info,b);$('certList').append(row)}
- if(!visible.includes(chosen))chosen=visible[0]||null;preview();
+ $('certList').replaceChildren();for(const r of visible){const row=el('div','cert-row'),info=el('div');info.append(el('strong','',r.name+' | '+r.school),el('small','',eventLabel(r)+' • '+awards[Number(r.rank)].label));const b=el('button','btn btn-primary','ดูตัวอย่าง');b.type='button';b.onclick=()=>openPreview(r,b);row.append(info,b);$('certList').append(row)}
+ if(chosen&&!visible.includes(chosen))closePreview();
  $('certStatus').textContent='พบเกียรติบัตร '+visible.length+' จาก '+data.length+' ฉบับ • '+[1,2,3].map(n=>awards[n].label+' '+visible.filter(r=>Number(r.rank)===n).length).join(' | ');updateButtons();
 }
 async function preview(){
- const seq=++previewSeq,r=chosen,target=$('certPreview');target.replaceChildren();if(!r)return;
+ if(!previewDialog||!previewDialog.open||!chosen)return;
+ const seq=++previewSeq,r=chosen,target=$('certPreview');target.replaceChildren();
  target.append(el('p','cert-note','กำลังโหลดภาพต้นฉบับ...'));
  try{const canvas=await renderCanvas(r,new Date());if(seq!==previewSeq)return;
  const actions=el('div','cert-actions'),btn=el('button','btn btn-primary','ดาวน์โหลด PDF ฉบับนี้');btn.id='certSinglePdf';btn.type='button';btn.onclick=()=>download([r],r.name+'-'+r.event);actions.append(btn);target.replaceChildren(canvas,actions);updateButtons();
@@ -142,10 +180,10 @@ async function preview(){
 }
 async function download(list,title){
  if(exporting||!list.length)return;exporting=true;updateButtons();
- const date=new Date(),records=list.slice(),pages=[];const status=$('certExportStatus');$('certDate').textContent=thaiDate(date);
+ const date=new Date(),records=list.slice(),pages=[];const status=$('certExportStatus'),modalStatus=$('certModalStatus');const report=message=>{status.textContent=message;if(previewDialog.open)modalStatus.textContent=message};$('certDate').textContent=thaiDate(date);
  try{
  for(let i=0;i<records.length;i++){
-   status.textContent='กำลังสร้าง PDF '+(i+1)+' / '+records.length+' หน้า';
+   report('กำลังสร้าง PDF '+(i+1)+' / '+records.length+' หน้า');
    const canvas=await renderCanvas(records[i],date);const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
    if(!jpeg)throw new Error('สร้างภาพเกียรติบัตรไม่สำเร็จ');
    pages.push(new Uint8Array(await jpeg.arrayBuffer()));canvas.width=canvas.height=1;
@@ -155,14 +193,14 @@ async function download(list,title){
  const clean=String(title).replace(/[\\/:*?"<>|]/g,'-').trim().slice(0,120);
  a.download='เกียรติบัตร-'+clean+'-'+bangkokDay(date).replace(/\//g,'-')+'.pdf';
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
- status.textContent='สร้าง PDF '+records.length+' หน้าเรียบร้อยแล้ว';
- }catch(e){status.textContent='สร้าง PDF ไม่สำเร็จ: '+e.message}finally{exporting=false;updateButtons();preview()}
+ report('สร้าง PDF '+records.length+' หน้าเรียบร้อยแล้ว');
+ }catch(e){report('สร้าง PDF ไม่สำเร็จ: '+e.message)}finally{exporting=false;updateButtons();if(previewDialog.open)preview()}
 }
 async function load(){
- if(loading||exporting)return;loading=true;data=[];visible=[];chosen=null;++previewSeq;$('certList').replaceChildren();$('certPreview').replaceChildren();$('certWarnings').hidden=true;$('certStatus').textContent='กำลังตรวจสอบผลรอบชิงชนะเลิศ...';$('certExportStatus').textContent='';updateButtons();
+ if(loading||exporting)return;loading=true;data=[];visible=[];closePreview();$('certList').replaceChildren();$('certWarnings').hidden=true;$('certStatus').textContent='กำลังตรวจสอบผลรอบชิงชนะเลิศ...';$('certExportStatus').textContent='';updateButtons();
  try{const r=await window.bang1Bridge.adminRequest('competition_certificates');data=Array.isArray(r.data)?r.data.filter(isWinner):[];opts('certEvent',new Map(data.map(x=>[x.eventKey,eventLabel(x)])));opts('certSchool',new Map(data.map(x=>[x.school,x.school]).sort((a,b)=>a[0].localeCompare(b[0],'th'))));const warn=Array.isArray(r.warnings)?r.warnings:[];$('certWarnings').hidden=!warn.length;$('certWarningList').replaceChildren(...warn.map(x=>el('li','',x.event+' • '+x.school+' • อันดับ '+x.rank+' : '+x.reason)));render()
  }catch(e){$('certStatus').textContent='โหลดเกียรติบัตรไม่สำเร็จ: '+e.message}finally{loading=false;updateButtons()}
 }
-function init(){for(const id of ['certEvent','certSchool','certRank'])$(id).addEventListener('change',render);$('certDate').textContent=thaiDate();$('certReload').onclick=load;$('certPrintAll').onclick=()=>download(visible,$('certSchool').value||'รายการที่กรอง');$('certSchoolPdf').onclick=()=>{const school=$('certSchool').value;download(schoolCertificates(data,school),school)}}
+function init(){initPreviewDialog();for(const id of ['certEvent','certSchool','certRank'])$(id).addEventListener('change',render);$('certDate').textContent=thaiDate();$('certReload').onclick=load;$('certPrintAll').onclick=()=>download(visible,$('certSchool').value||'รายการที่กรอง');$('certSchoolPdf').onclick=()=>{const school=$('certSchool').value;download(schoolCertificates(data,school),school)}}
 window.loadBang1Certificates=load;if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })(typeof window==='undefined'?globalThis:window);
