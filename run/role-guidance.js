@@ -60,7 +60,7 @@
      return policies.ManagerRestricted;
    return policies[normRole(u.role)]||null;
  }
- function can(page,u){return !!(page==='login'||page==='score-summary'||(policyFor(u)&&policyFor(u).pages.includes(page)));}
+ function can(page,u){return !!(page==='login'||page==='score-summary'||page==='certificates'||(policyFor(u)&&policyFor(u).pages.includes(page)));}
  function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));}
  function ensureDashboard(){
    const page=document.getElementById('page-login');if(!page)return null;
