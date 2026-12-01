@@ -92,6 +92,10 @@ if($action==='competition_certificates'){
  require __DIR__.'/event-management.php';
  require __DIR__.'/staff-results.php';
  require __DIR__.'/competition-certificates.php';
+ if(($_GET['view']??'')==='admin'){
+  $certAdmin=require_user();require_admin($certAdmin);
+  json_out(bang1_competition_certificates());
+ }
  $result=bang1_competition_certificates();
  $allowed=array_flip(['eventKey','event','gender','rank','school','name']);
  $public=array_map(static fn($row)=>array_intersect_key($row,$allowed),$result['data']);
