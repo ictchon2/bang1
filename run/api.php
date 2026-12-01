@@ -93,6 +93,12 @@ require __DIR__.'/admin-config.php';
 require __DIR__.'/event-management.php';
 require __DIR__.'/staff-results.php';
 require __DIR__.'/score-summary.php';
+if($action==='competition_certificates'){
+ require_admin($u);
+ if($_SERVER['REQUEST_METHOD']!=='GET')json_out(['success'=>false,'message'=>'GET required'],405);
+ require __DIR__.'/competition-certificates.php';
+ json_out(bang1_competition_certificates());
+}
 // The read-only results table uses the same live schedule/rankings as Staff entry.
 if($action==='original_results'){
   $out=[array_merge(['EventName','รอบการแข่ง','ฮีท'],

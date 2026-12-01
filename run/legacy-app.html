@@ -3922,13 +3922,22 @@ function printRegSummary() {
       </section>
 
 
-      <!-- Competition certificates: reserved for the next stage of development. -->
       <section class="page" id="page-certificates">
         <h1>เกียรติบัตรการแข่งขัน</h1>
-        <div class="card">
-          <div class="card-title">📜 เกียรติบัตรการแข่งขัน</div>
-          <p class="subtitle">ยังไม่ได้เปิดใช้งานระบบออกเกียรติบัตร</p>
+        <div class="subtitle">ผู้ได้รับรางวัลอันดับ 1–3 จากผลรอบชิงชนะเลิศ</div>
+        <div class="card cert-controls">
+          <div class="form-grid">
+            <label class="field">รายการแข่งขัน<select id="certEvent"><option value="">ทุกรายการ</option></select></label>
+            <label class="field">โรงเรียน<select id="certSchool"><option value="">ทุกโรงเรียน</option></select></label>
+            <label class="field">อันดับ<select id="certRank"><option value="">ทุกอันดับ</option><option value="1">อันดับ 1</option><option value="2">อันดับ 2</option><option value="3">อันดับ 3</option></select></label>
+            <label class="field">วันที่ออกเกียรติบัตร<input id="certDate" type="date" required></label>
+          </div>
+          <div class="cert-actions"><button class="btn btn-primary" id="certReload">รีเฟรชผลการแข่งขัน</button><button class="btn btn-primary" id="certPrintAll" disabled>พิมพ์รายการที่กรอง</button></div>
+          <p id="certStatus" role="status" aria-live="polite"></p>
+          <details id="certWarnings" hidden><summary>รายการที่ต้องตรวจสอบรายชื่อนักกีฬา</summary><ul id="certWarningList"></ul></details>
+          <div id="certList"></div>
         </div>
+        <div id="certPreview" class="cert-preview"></div>
       </section>
 
       <!-- LIVE REPORTING CONTROL: checkbox attendance per registered athlete -->
@@ -4518,6 +4527,8 @@ function printRegSummary() {
           loadRaceResults();
         }
 
+      } else if (pageName === 'certificates') {
+        if (typeof window.loadBang1Certificates === 'function') window.loadBang1Certificates();
       } else if (pageName === 'score-summary') {
         if (typeof window.loadBang1ScoreSummary === 'function') {
           window.loadBang1ScoreSummary();
@@ -8403,6 +8414,8 @@ document.addEventListener('DOMContentLoaded', function () {
 <link rel="stylesheet" href="score-summary.css?v=20261108-scores-blue-first">
 <script src="staff-results.js?v=20261118-final-qualifiers-ordered-v2"></script>
 <script src="score-summary.js?v=20261108-scores-blue-first"></script>
+<link rel="stylesheet" href="competition-certificates.css?v=20261201-v1">
+<script src="competition-certificates.js?v=20261201-v1"></script>
 <script src="event-management.js?v=20261119-autosplit-seeded-finals"></script>
 <script src="mobile-shell.js?v=20261110-bnw-website-link"></script>
 <script src="account-portal.js?v=20261111-approval-notice"></script>
