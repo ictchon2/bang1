@@ -84,6 +84,21 @@ if($action==='score_summary'){
  require __DIR__.'/score-summary.php';
 }
 
+// Public read-only certificate download: expose only verified final medal
+// winners and the fields printed on their certificates. No runner IDs,
+// birth dates, documents, photos, account data or internal warnings.
+if($action==='competition_certificates'){
+ if($_SERVER['REQUEST_METHOD']!=='GET')json_out(['success'=>false,'message'=>'GET required'],405);
+ require __DIR__.'/event-management.php';
+ require __DIR__.'/staff-results.php';
+ require __DIR__.'/competition-certificates.php';
+ $result=bang1_competition_certificates();
+ $allowed=array_flip(['eventKey','event','gender','rank','school','name']);
+ $public=array_map(static fn($row)=>array_intersect_key($row,$allowed),$result['data']);
+ header('Cache-Control: no-store');
+ json_out(['success'=>true,'data'=>$public,'warnings'=>[]]);
+}
+
 $u=require_user();
 // Only Manager/Admin can activate events or check in applications.
 if(in_array($action,['live_manager_data','live_select','live_runner_set','live_display_set','live_qr_lookup'],true))
@@ -93,12 +108,6 @@ require __DIR__.'/admin-config.php';
 require __DIR__.'/event-management.php';
 require __DIR__.'/staff-results.php';
 require __DIR__.'/score-summary.php';
-if($action==='competition_certificates'){
- require_admin($u);
- if($_SERVER['REQUEST_METHOD']!=='GET')json_out(['success'=>false,'message'=>'GET required'],405);
- require __DIR__.'/competition-certificates.php';
- json_out(bang1_competition_certificates());
-}
 // The read-only results table uses the same live schedule/rankings as Staff entry.
 if($action==='original_results'){
   $out=[array_merge(['EventName','รอบการแข่ง','ฮีท'],
