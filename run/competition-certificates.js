@@ -56,6 +56,8 @@ function initPreviewDialog(){
  const style=el('style');style.textContent=`
  #certPreviewDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(96vw,1120px);max-width:96vw;max-height:94dvh;padding:clamp(10px,2vw,20px);border:1px solid #49617d;border-radius:18px;background:#101a2e;color:#f8fafc;box-shadow:0 24px 90px #0009;overflow:auto;overscroll-behavior:contain;z-index:2147483647}
  #certPreviewDialog:not([open]){display:none}
+ html:has(#certPreviewDialog[open]){overflow:hidden}
+ body:has(#certPreviewDialog[open]){overflow:hidden}
  #certPreviewDialog::backdrop{background:rgba(2,6,23,.78);backdrop-filter:blur(7px)}
  #certPreviewDialog .cert-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
  #certPreviewDialog .cert-modal-title{font-size:1.05rem;font-weight:700;margin:0}
@@ -85,7 +87,8 @@ function closePreview(){if(previewDialog&&previewDialog.open)previewDialog.close
 
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n}
 function eventLabel(r){
- const event=String(r.event||'').replace(/(?:\s*[•|·–-]\s*|\s+)(?:ระดับ\s*)?(?:อนุบาล|ประถม(?:ศึกษา)?|มัธยม(?:ศึกษา)?)\s*$/u,'').trim();
+ const levelPattern=/^(?:ระดับ\s*)?(?:อนุบาล|ประถม(?:ศึกษา)?|มัธยม(?:ศึกษา)?)(?:ตอนต้น|ตอนปลาย)?$/u;
+ const event=String(r.event||'').split(/\s*[•|·]\s*/u).map(x=>x.trim()).filter(x=>x&&!levelPattern.test(x)).join(' • ').replace(/(?:\s*[–-]\s*|\s+)(?:ระดับ\s*)?(?:อนุบาล|ประถม(?:ศึกษา)?|มัธยม(?:ศึกษา)?)(?:ตอนต้น|ตอนปลาย)?\s*$/u,'').trim();
  return [event,...[r.gender].filter(x=>x&&!event.includes(x))].filter(Boolean).join(' • ');
 }
 async function background(rank){
