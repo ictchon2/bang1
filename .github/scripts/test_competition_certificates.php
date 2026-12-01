@@ -18,4 +18,9 @@ check(bang1_certificate_full_name(['first_name'=>'ตัวอย่าง','las
 check(bang1_certificate_full_name(['first_name'=>'ตัวอย่าง','last_name'=>'ทดสอบ','gender'=>'หญิง','birth_year'=>2553],2569)==='นางสาวตัวอย่าง ทดสอบ','Older female title');
 check(bang1_certificate_full_name(['first_name'=>'เด็กหญิงตัวอย่าง','last_name'=>'ทดสอบ','gender'=>'หญิง','birth_year'=>2563],2569)==='เด็กหญิงตัวอย่าง ทดสอบ','No duplicate title');
 check(bang1_certificate_full_name(['first_name'=>'ตัวอย่าง','last_name'=>'ทดสอบ'],2569)==='ตัวอย่าง ทดสอบ','Do not guess missing demographics');
-echo "PASS certificate athlete matching and titles\n";
+$f['pendingDraw']=false;$f['ranks']=[2=>'A'];
+$silver=bang1_certificate_rows([$f],[$reg],$r,$checks);
+check(count($silver['data'])===4,'Silver relay winners have certificates');
+check(count(array_filter($silver['data'],static fn($x)=>$x['rank']===2))===4,'Rank 2 remains rank 2');
+check(!$silver['warnings'],'Valid silver roster must not be suppressed');
+echo "PASS certificate athlete matching, silver winners and titles\n";

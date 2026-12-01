@@ -12,6 +12,11 @@ const layouts={
   2:{name:[375,198,500,50],school:[375,221,500,30],divider:[445,187,230],event:[375,352,332,27],date:[375,372,330,27]},
   3:{name:[375,201,500,50],school:[375,224,500,30],divider:[424,191,229],event:[375,343,332,27],date:[375,367,330,27]}
 };
+const awards={
+ 1:{label:'รางวัลชนะเลิศเหรียญทอง',top:249,bottom:309,center:279,metal:['#fff8ca','#ffcd49','#fff1a7'],edge:'#e9b542'},
+ 2:{label:'รางวัลเหรียญเงิน',top:255,bottom:326,center:290,metal:['#ffffff','#c0d4ec','#ffffff'],edge:'#cbd5e1'},
+ 3:{label:'รางวัลเหรียญทองแดง',top:255,bottom:313,center:284,metal:['#ffe8c4','#eda264','#ffdfac'],edge:'#d58c51'}
+};
 const isWinner=r=>[1,2,3].includes(Number(r.rank));
 const encoder=new TextEncoder();
 function makePdf(pages){
@@ -40,7 +45,7 @@ function makePdf(pages){
 function thaiDate(now=new Date()){return new Intl.DateTimeFormat('th-TH-u-ca-buddhist',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'}).format(now)}
 function bangkokDay(now=new Date()){return new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Bangkok'}).format(now)}
 function schoolCertificates(all,school){return school?all.filter(r=>isWinner(r)&&r.school===school):[]}
-if(typeof module==='object'&&module.exports){module.exports={makePdf,thaiDate,schoolCertificates,layouts,isWinner};return}
+if(typeof module==='object'&&module.exports){module.exports={makePdf,thaiDate,schoolCertificates,layouts,isWinner,awards};return}
 const $=id=>document.getElementById(id);
 let data=[],visible=[],chosen=null,loading=false,exporting=false,previewSeq=0;
 const images=new Map();
@@ -48,11 +53,11 @@ function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=
 function eventLabel(r){return [r.event,...[r.level,r.gender].filter(x=>x&&!r.event.includes(x))].join(' • ')}
 async function background(rank){
  const n=Number(rank);if(![1,2,3].includes(n))throw new Error('อันดับรางวัลไม่ถูกต้อง');
- if(!images.has(n)){const p=new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{if(img.naturalWidth!==WIDTH||img.naturalHeight!==HEIGHT){reject(new Error('ขนาดภาพพื้นหลังไม่ถูกต้อง'));return}resolve(img)};img.onerror=()=>reject(new Error('โหลดภาพเกียรติบัตรอันดับ '+n+' ไม่สำเร็จ'));img.src='assets/bang1-certificate-final-'+n+'.jpg?v=20261201-glow-v3'});images.set(n,p);p.catch(()=>images.delete(n))}
+ if(!images.has(n)){const p=new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{if(img.naturalWidth!==WIDTH||img.naturalHeight!==HEIGHT){reject(new Error('ขนาดภาพพื้นหลังไม่ถูกต้อง'));return}resolve(img)};img.onerror=()=>reject(new Error('โหลดภาพเกียรติบัตรอันดับ '+n+' ไม่สำเร็จ'));img.src='assets/bang1-certificate-medal-v5-'+n+'.jpg?v=20261201-medal-v5'});images.set(n,p);p.catch(()=>images.delete(n))}
  return images.get(n);
 }
 let fontReady;
-function fonts(){if(!fontReady)fontReady=document.fonts?Promise.all([document.fonts.load('700 54px Prompt','เกียรติบัตรโรงเรียน'),document.fonts.load('600 28px Prompt','วันที่ออกเกียรติบัตร')]).catch(()=>{}):Promise.resolve();return fontReady}
+function fonts(){if(!fontReady)fontReady=document.fonts?Promise.all([document.fonts.load('800 60px Prompt','รางวัลชนะเลิศเหรียญทอง รางวัลเหรียญเงิน รางวัลเหรียญทองแดง'),document.fonts.load('700 54px Prompt','เกียรติบัตรโรงเรียน'),document.fonts.load('600 28px Prompt','วันที่ออกเกียรติบัตร')]).catch(()=>{}):Promise.resolve();return fontReady}
 function drawText(ctx,text,cx,cy,maxWidth,maxSize,weight=700){
  let size=maxSize;ctx.fillStyle='#0b104c';ctx.textAlign='center';ctx.textBaseline='alphabetic';
  const set=()=>{ctx.font=weight+' '+size+'px Prompt, Sarabun, Tahoma, sans-serif'};set();
@@ -76,12 +81,34 @@ function removeDivider(ctx,layout){
  }
  ctx.putImageData(strip,x-1,y);
 }
+// Replace ONLY the award lettering panel of the approved image.
+ // Keep the outer metallic frame, corner medal, logo, signature and stadium.
+function drawAward(ctx,rank){
+ const a=awards[Number(rank)];if(!a)throw new Error('ไม่พบชื่อรางวัล');
+ ctx.save();ctx.scale(WIDTH/750,HEIGHT/531);
+ const top=a.top,bottom=a.bottom,mid=(top+bottom)/2;
+ // A fitted inner faceted panel covers the old two-line lettering on every rank.
+ ctx.beginPath();ctx.moveTo(232,top);ctx.lineTo(518,top);ctx.lineTo(538,mid);
+ ctx.lineTo(508,bottom);ctx.lineTo(242,bottom);ctx.lineTo(212,mid);ctx.closePath();
+ const g=ctx.createLinearGradient(0,top,0,bottom);g.addColorStop(0,'#123989');g.addColorStop(.47,'#080f58');g.addColorStop(1,'#123b93');
+ ctx.fillStyle=g;ctx.fill();ctx.lineWidth=.8;ctx.strokeStyle=a.edge;ctx.stroke();
+ ctx.textAlign='center';ctx.textBaseline='alphabetic';
+ let size=rank===1||Number(rank)===1?27:31;
+ const font=()=>{ctx.font='800 '+size+'px Prompt, Sarabun, Tahoma, sans-serif'};font();
+ let m=ctx.measureText(a.label);if(m.width>286){size=Math.floor(size*286/m.width);font();m=ctx.measureText(a.label)}
+ const baseline=a.center+((m.actualBoundingBoxAscent||size*.8)-(m.actualBoundingBoxDescent||size*.2))/2;
+ const shine=ctx.createLinearGradient(0,a.center-size/2,0,a.center+size/2);
+ a.metal.forEach((c,i)=>shine.addColorStop(i/2,c));ctx.fillStyle=shine;
+ ctx.shadowColor=a.edge;ctx.shadowBlur=4;ctx.fillText(a.label,375,baseline,286);
+ ctx.restore();
+}
 async function renderCanvas(r,date){
  const [img]=await Promise.all([background(r.rank),fonts()]);
  const canvas=document.createElement('canvas');canvas.width=WIDTH;canvas.height=HEIGHT;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','เกียรติบัตร '+r.name+' '+r.school+' อันดับ '+r.rank);
  const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,WIDTH,HEIGHT);
  const layout=layouts[Number(r.rank)];if(!layout)throw new Error('อันดับรางวัลไม่ถูกต้อง');
  removeDivider(ctx,layout);
+ drawAward(ctx,r.rank);
  function field(text,key,weight=700){const [x,y,width,size]=layout[key];drawText(ctx,text,x*WIDTH/750,y*HEIGHT/531,width*WIDTH/750,size,weight)}
  field(r.name,'name');
  field(r.school,'school');
@@ -102,9 +129,9 @@ function updateButtons(){
 function render(){
  $('certDate').textContent=thaiDate();
  visible=data.filter(r=>(!$('certEvent').value||r.eventKey===$('certEvent').value)&&(!$('certSchool').value||r.school===$('certSchool').value)&&(!$('certRank').value||String(r.rank)===$('certRank').value));
- $('certList').replaceChildren();for(const r of visible){const row=el('div','cert-row'),info=el('div');info.append(el('strong','',r.name+' | '+r.school),el('small','',eventLabel(r)+' • อันดับ '+r.rank));const b=el('button','btn btn-primary','ดูตัวอย่าง');b.type='button';b.onclick=()=>{chosen=r;preview();$('certPreview').scrollIntoView({behavior:'smooth',block:'nearest'})};row.append(info,b);$('certList').append(row)}
+ $('certList').replaceChildren();for(const r of visible){const row=el('div','cert-row'),info=el('div');info.append(el('strong','',r.name+' | '+r.school),el('small','',eventLabel(r)+' • '+awards[Number(r.rank)].label));const b=el('button','btn btn-primary','ดูตัวอย่าง');b.type='button';b.onclick=()=>{chosen=r;preview();$('certPreview').scrollIntoView({behavior:'smooth',block:'nearest'})};row.append(info,b);$('certList').append(row)}
  if(!visible.includes(chosen))chosen=visible[0]||null;preview();
- $('certStatus').textContent='พบเกียรติบัตร '+visible.length+' จาก '+data.length+' ฉบับ';updateButtons();
+ $('certStatus').textContent='พบเกียรติบัตร '+visible.length+' จาก '+data.length+' ฉบับ • '+[1,2,3].map(n=>awards[n].label+' '+visible.filter(r=>Number(r.rank)===n).length).join(' | ');updateButtons();
 }
 async function preview(){
  const seq=++previewSeq,r=chosen,target=$('certPreview');target.replaceChildren();if(!r)return;

@@ -3929,7 +3929,7 @@ function printRegSummary() {
           <div class="form-grid">
             <label class="field">รายการแข่งขัน<select id="certEvent"><option value="">ทุกรายการ</option></select></label>
             <label class="field">โรงเรียน<select id="certSchool"><option value="">ทุกโรงเรียน</option></select></label>
-            <label class="field">อันดับ<select id="certRank"><option value="">ทุกอันดับ</option><option value="1">อันดับ 1</option><option value="2">อันดับ 2</option><option value="3">อันดับ 3</option></select></label>
+            <label class="field">รางวัล<select id="certRank"><option value="">ทุกรางวัล</option><option value="1">รางวัลชนะเลิศเหรียญทอง</option><option value="2">รางวัลเหรียญเงิน</option><option value="3">รางวัลเหรียญทองแดง</option></select></label>
             <div class="field">วันที่ออกเกียรติบัตร<strong id="certDate" class="cert-auto-date"></strong><small>ใช้วันที่ดาวน์โหลดหรือพิมพ์เอกสาร (เวลาไทย)</small></div>
           </div>
           <div class="cert-actions"><button type="button" class="btn btn-primary" id="certReload">รีเฟรชผลการแข่งขัน</button><button type="button" class="btn btn-primary" id="certSchoolPdf" disabled>ดาวน์โหลด PDF ทั้งโรงเรียน</button><button type="button" class="btn btn-primary" id="certPrintAll" disabled>ดาวน์โหลด PDF รายการที่กรอง</button></div><p class="cert-note">เลือกโรงเรียนเพื่อดาวน์โหลดเกียรติบัตรทุกอันดับและทุกรายการแข่งขันของโรงเรียนนั้นใน PDF ไฟล์เดียว (หนึ่งคนต่อหนึ่งหน้า/รายการ)</p><p id="certExportStatus" role="status" aria-live="polite"></p>
@@ -8415,7 +8415,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script src="staff-results.js?v=20261118-final-qualifiers-ordered-v2"></script>
 <script src="score-summary.js?v=20261108-scores-blue-first"></script>
 <link rel="stylesheet" href="competition-certificates.css?v=20261201-glow-v3">
-<script src="competition-certificates.js?v=20261201-stacked-name-v4"></script>
+<script src="competition-certificates.js?v=20261201-medal-v5"></script>
 <script src="event-management.js?v=20261119-autosplit-seeded-finals"></script>
 <script src="mobile-shell.js?v=20261110-bnw-website-link"></script>
 <script src="account-portal.js?v=20261111-approval-notice"></script>

@@ -225,6 +225,21 @@ jobs:
             exit 1
           fi
           echo "PASS: public site serves revised printable athletics program"
+      - name: Verify certificate artwork and script on production
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="${PUBLIC_BASE_URL:-https://www.bannawang.ac.th/bang1/run}"
+          for n in 1 2 3; do
+            path="assets/bang1-certificate-medal-v5-${n}.jpg"
+            curl --fail --location --silent --show-error --retry 2 --connect-timeout 15 --max-time 45 -H 'Cache-Control: no-cache' "${BASE%/}/${path}?verify=${GITHUB_SHA}" -o "/tmp/bang1-cert-${n}.jpg"
+            cmp "run/${path}" "/tmp/bang1-cert-${n}.jpg"
+            echo "PASS: deployed certificate image rank ${n} matches repository"
+          done
+          curl --fail --location --silent --show-error --retry 2 --connect-timeout 15 --max-time 45 -H 'Cache-Control: no-cache' "${BASE%/}/competition-certificates.js?verify=${GITHUB_SHA}" -o /tmp/bang1-cert.js
+          cmp run/competition-certificates.js /tmp/bang1-cert.js
+          grep -Fq 'competition-certificates.js?v=20261201-medal-v5' /tmp/bang1-deployed-program.html
+          echo "PASS: deployed certificate renderer and HTML revision"
       - name: Apply idempotent DB schema
         shell: bash
         run: |
