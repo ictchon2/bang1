@@ -136,9 +136,11 @@ jobs:
           if safe:
               # The renderer and its HTML revision must always travel together.
               # A previous push can have been canceled by production concurrency.
-              for path in ('run/competition-certificates.js','run/legacy-app.html'):
-                  if path not in fast_files:
-                      fast_files.append(path)
+              cert_files = ('run/competition-certificates.js','run/legacy-app.html')
+              if any(path in fast_files for path in cert_files):
+                  for path in cert_files:
+                      if path not in fast_files:
+                          fast_files.append(path)
               Path('/tmp/bang1-incremental-upload.lst').write_text(
                   '\n'.join(fast_files) + '\n')
               print(f'Incremental FTPS upload: {len(fast_files)} changed file(s)')
@@ -173,12 +175,10 @@ jobs:
             else
               echo "Performing full mirror" >&2
               echo 'mirror --reverse --verbose --only-newer --parallel=2 run .'
+              echo 'put run/competition-certificates.js -o competition-certificates.js'
+              echo 'put run/legacy-app.html -o legacy-app.html'
             fi
             cat <<'LFTP'
-          # Explicitly overwrite both certificate files even on full mirror:
-          # timestamps alone must not leave a mixed certificate version.
-          put run/competition-certificates.js -o competition-certificates.js
-          put run/legacy-app.html -o legacy-app.html
           # Keep security rules and private configuration on the server.
           put run/uploads/school-logos/.htaccess -o uploads/school-logos/.htaccess
           cd ..
